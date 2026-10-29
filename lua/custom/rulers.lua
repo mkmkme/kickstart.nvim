@@ -1,21 +1,22 @@
-vim.pack.add { 'https://github.com/lukas-reineke/virt-column.nvim' }
+vim.opt.colorcolumn = '80,120'
 
-require('virt-column').setup {
-  char = '│',
-  virtcolumn = '80,120',
-  highlight = { 'Ruler80', 'Ruler120' },
-  exclude = {
-    filetypes = { 'neo-tree', 'NeogitStatus' },
-  },
-}
-
-vim.api.nvim_create_autocmd('FileType', {
-  group = vim.api.nvim_create_augroup('custom-commit-ruler', { clear = true }),
-  pattern = { 'gitcommit', 'NeogitCommitMessage' },
+vim.api.nvim_create_autocmd({ 'FileType', 'BufWinEnter' }, {
+  group = vim.api.nvim_create_augroup('custom-rulers', { clear = true }),
   callback = function(event)
-    require('virt-column').setup_buffer(event.buf, {
-      virtcolumn = '72',
-      highlight = 'Ruler120',
-    })
+    local filetype = vim.bo[event.buf].filetype
+    local buftype = vim.bo[event.buf].buftype
+    local excluded_filetypes = {
+      'neo-tree', 'NeogitStatus', 'lspinfo', 'packer', 'checkhealth',
+      'help', 'man', 'TelescopePrompt', 'TelescopeResults',
+    }
+    local excluded_buftypes = { 'nofile', 'quickfix', 'terminal', 'prompt' }
+
+    if vim.tbl_contains(excluded_filetypes, filetype) or vim.tbl_contains(excluded_buftypes, buftype) then
+      vim.opt_local.colorcolumn = ''
+    elseif filetype == 'gitcommit' or filetype == 'NeogitCommitMessage' then
+      vim.opt_local.colorcolumn = '72'
+    else
+      vim.opt_local.colorcolumn = '80,120'
+    end
   end,
 })
